@@ -33,7 +33,7 @@ jobs:
           cd "$RUNNER_TEMP/vdpm"
           ./bootstrap-vitasdk.sh --install-dir "$VITASDK"
           yes | ./vdpm zlib bzip2 libpng libjpeg-turbo freetype libwebp libogg libvorbis libtheora opus zstd libpcre2 \
-            libvita2d taihen kubridge libmathneon vitaShaRK SceShaccCgExt
+            libvita2d taihen kubridge libmathneon vitaShaRK SceShaccCgExt vita-rss-libdl
           arm-vita-eabi-gcc --version | head -1
       - name: Check every library the loader needs
         run: |
