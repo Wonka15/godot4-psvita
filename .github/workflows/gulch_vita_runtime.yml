@@ -1,0 +1,76 @@
+# 🟢 HOW IT WORKS: builds the Vita runtime (libgodot.so, the loader and vita_release.zip) from this branch, for
+# Gulch Knights. Download it from the run's page, under Artifacts.
+# 🔴 DEBUG: the first full build takes about an hour. Later ones reuse the cache and are much quicker.
+name: Vita runtime (Gulch Knights)
+on:
+  push:
+    branches: [gulch-3d]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: gulch-runtime
+  cancel-in-progress: true
+jobs:
+  runtime:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install the Vita developer tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq cmake make pkg-config libarchive-tools fakeroot xz-utils
+          pip install -q scons==4.9.1
+          echo "VITASDK=/usr/local/vitasdk" >> "$GITHUB_ENV"
+          echo "/usr/local/vitasdk/bin" >> "$GITHUB_PATH"
+          sudo mkdir -p /usr/local && sudo chown "$USER" /usr/local
+          export VITASDK=/usr/local/vitasdk PATH="/usr/local/vitasdk/bin:$PATH"
+          git clone -q --depth 1 https://github.com/vitasdk/vdpm "$RUNNER_TEMP/vdpm"
+          cd "$RUNNER_TEMP/vdpm"
+          ./bootstrap-vitasdk.sh --install-dir "$VITASDK"
+          ./vdpm zlib bzip2 libpng libjpeg-turbo freetype libwebp libogg libvorbis libtheora opus zstd libpcre2 \
+            libvita2d taihen kubridge libmathneon vitaShaRK SceShaccCgExt
+          arm-vita-eabi-gcc --version | head -1
+      - name: Check every library the loader needs
+        run: |
+          cd "$VITASDK/arm-vita-eabi/lib"
+          for name in kubridge_stub taihen_stub vita2d vitashark SceShaccCgExt SceShaccCg_stub mathneon freetype png jpeg \
+              webp z zstd bz2 pcre2-32 ogg vorbis vorbisfile theora theoradec opus SceGxm_stub SceKernelDmacMgr_stub; do
+            test -f "lib$name.a" && echo "ok       $name" || echo "MISSING  $name"
+          done
+      - name: Build the patched VitaGL
+        run: |
+          git clone -q https://github.com/Rinnegatamante/vitaGL "$RUNNER_TEMP/vitagl-repo"
+          python3 platform/vita/tools/build_ubo_probe.py --vitagl-repo "$RUNNER_TEMP/vitagl-repo" \
+            --output "$RUNNER_TEMP/ubo" --jobs 4 || { tail -80 "$RUNNER_TEMP/ubo/build.log"; exit 1; }
+      - uses: actions/cache/restore@v4
+        with:
+          path: .scons_cache
+          key: gulch-scons-${{ github.sha }}
+          restore-keys: gulch-scons-
+      - name: Build Godot for the Vita
+        run: |
+          # SCons reads these from custom.py, so the build script itself stays untouched.
+          printf 'cache_path = "%s/.scons_cache"\ncache_limit = "6"\n' "$PWD" > custom.py
+          set -o pipefail
+          sh platform/vita/tools/build_release_template.sh "$RUNNER_TEMP/ubo/vitagl" "$RUNNER_TEMP/out" \
+            "gulch-${GITHUB_SHA::8}" 2>&1 | tee "$RUNNER_TEMP/build.log" | grep -vE "^\[ *[0-9]+%\]|^Compiling|^Retrieved" | tail -250 || { tail -60 "$RUNNER_TEMP/build.log"; exit 1; }
+          test -s "$RUNNER_TEMP/out/vita_release.zip"
+      - uses: actions/cache/save@v4  # Kept even after a failure, so the next try starts where this one stopped.
+        if: always()
+        with:
+          path: .scons_cache
+          key: gulch-scons-${{ github.sha }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: vita-runtime
+          path: |
+            ${{ runner.temp }}/out/vita_release.zip
+            ${{ runner.temp }}/out/runtime-validation.json
+            ${{ runner.temp }}/build.log
+          if-no-files-found: ignore
