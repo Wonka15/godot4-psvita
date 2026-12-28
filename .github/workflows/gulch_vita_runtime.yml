@@ -32,7 +32,7 @@ jobs:
           git clone -q --depth 1 https://github.com/vitasdk/vdpm "$RUNNER_TEMP/vdpm"
           cd "$RUNNER_TEMP/vdpm"
           ./bootstrap-vitasdk.sh --install-dir "$VITASDK"
-          ./vdpm zlib bzip2 libpng libjpeg-turbo freetype libwebp libogg libvorbis libtheora opus zstd libpcre2 \
+          yes | ./vdpm zlib bzip2 libpng libjpeg-turbo freetype libwebp libogg libvorbis libtheora opus zstd libpcre2 \
             libvita2d taihen kubridge libmathneon vitaShaRK SceShaccCgExt
           arm-vita-eabi-gcc --version | head -1
       - name: Check every library the loader needs
