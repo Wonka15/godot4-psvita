@@ -49,7 +49,7 @@ def get_opts():
         ("vita_gl_root", "Explicit patched VitaGL directory (library and source/vitaGL.h)", ""),
         BoolVariable("touch", "Enable touch input", True),
         BoolVariable("debug_symbols", "Add debugging symbols to release/template builds", False),
-        BoolVariable("vita_hot_o2", "Build the hot modules (GDScript VM, 3D physics, fog) with -O2 in size-optimized templates", True),
+        BoolVariable("vita_hot_o2", "Build the hot code (GDScript VM, 3D physics, core types, scene tree, drawing) with -O2 in size-optimized templates", True),
     ]
 
 

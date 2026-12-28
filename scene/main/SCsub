@@ -3,4 +3,9 @@ from misc.utility.scons_hints import *
 
 Import("env")
 
+# On the Vita these run for every script call, node and draw, so they are built for speed, not size (VitaHotPath).
+if env["platform"] == "vita":
+    env = env.Clone()
+    env.VitaHotPath()
+
 env.add_source_files(env.scene_sources, "*.cpp")
