@@ -6,11 +6,14 @@ namespace GXMCameraLOD {
 // display while keeping nearby objects and large room structure.
 // Objects drawn in the previous frame use slightly wider limits, so an object
 // sitting on a threshold does not alternate between visible and culled.
-static inline bool should_cull(float center_distance, float radius, bool was_drawn = false) {
+// `limit` is the project setting rendering/vita/cull_distance, in meters. Open outdoor
+// maps raise it; 0 turns distance culling off.
+static inline bool should_cull(float center_distance, float radius, bool was_drawn = false, float limit = 40.0f) {
+    if (limit <= 0.0f) return false;
     if (center_distance < 0.001f) return false;
     const float edge_distance = center_distance - radius;
     const float slack = was_drawn ? 1.15f : 1.0f;
-    if (edge_distance > 40.0f * slack) return true;
+    if (edge_distance > limit * slack) return true;
     // ~0.012 rad is a few pixels on the Vita screen; larger props stayed
     // visibly on screen when R13 culled them at 0.065 (objects popping out).
     const float apparent_radius = radius / center_distance;

@@ -1251,6 +1251,7 @@ public:
             }
         }
 
+        const float cull_distance = float(settings->get_setting("rendering/vita/cull_distance", 40.0f));
         lit_base = ambient + Color(light_floor, light_floor, light_floor);
         lit_gain = brightness;
         // Godot's visible-instance order is not stable while the camera turns.
@@ -1270,7 +1271,7 @@ public:
             float radius = instance->bounds.size.length() * 0.5f * MAX(scale.x, MAX(scale.y, scale.z));
             float center_distance = camera->main_transform.origin.distance_to(center);
             bool was_drawn = drawn_last.has(instance);
-            if (GXMCameraLOD::should_cull(center_distance, radius, was_drawn)) {
+            if (GXMCameraLOD::should_cull(center_distance, radius, was_drawn, cull_distance)) {
                 distance_culled++;
                 continue;
             }
