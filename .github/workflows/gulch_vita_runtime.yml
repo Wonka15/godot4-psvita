@@ -1,5 +1,5 @@
 # 🟢 HOW IT WORKS: builds the Vita runtime (libgodot.so, the loader and vita_release.zip) from this branch, for
-# Gulch Knights. Download it from the run's page, under Artifacts.
+# Gulch Knights. The result is on the Releases page. The game is packed in Wonka15/bloodgulchvita, workflow "Vita game".
 # 🔴 DEBUG: the first full build takes about an hour. Later ones reuse the cache and are much quicker.
 name: Vita runtime (Gulch Knights)
 on:
@@ -74,35 +74,22 @@ jobs:
             ${{ runner.temp }}/out/runtime-validation.json
             ${{ runner.temp }}/build.log
           if-no-files-found: ignore
-  # 🟢 HOW IT WORKS: puts the game inside the engine that was just built. The result is ready to install on a Vita.
-  game:
+  # 🟢 HOW IT WORKS: puts the engine on the Releases page. The game's own repository takes it from there and packs the game.
+  publish:
     needs: runtime
     runs-on: ubuntu-24.04
+    permissions:
+      contents: write
     steps:
-      - uses: actions/checkout@v4
-        with:
-          repository: Wonka15/bloodgulchvita
-          ref: new-runtime
       - uses: actions/download-artifact@v4
         with:
           name: vita-runtime
-          path: ${{ runner.temp }}/runtime
-      - name: Get Godot 4.8-dev7
+          path: runtime
+      - env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          curl -fsSL -o "$RUNNER_TEMP/godot.zip" https://github.com/godotengine/godot-builds/releases/download/4.8-dev7/Godot_v4.8-dev7_linux.x86_64.zip
-          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
-      - name: Pack the game
-        run: |
-          zip=$(find "$RUNNER_TEMP/runtime" -name vita_release.zip)
-          cat $(find "$RUNNER_TEMP/runtime" -name runtime-validation.json) | head -60
-          unzip -l "$zip"
-          unzip -p "$zip" vita-template.json | head -20
+          zip=$(find runtime -name vita_release.zip)
           unzip -p "$zip" libgodot.so | grep -c "rendering/vita/cull_distance"
-          python3 tools/make_vpk.py --godot "$RUNNER_TEMP/godot/Godot_v4.8-dev7_linux.x86_64" --runtime "$zip"
-          unzip -l build/GulchKnights.vpk
-          test "$(unzip -p build/GulchKnights.vpk game_data_folder.cfg)" = gulchknights
-          sha256sum build/GulchKnights.vpk
-      - uses: actions/upload-artifact@v4
-        with:
-          name: GulchKnights-0.5-vpk
-          path: build/GulchKnights.vpk
+          gh release create "gulch-runtime-${{ github.run_number }}" "$zip" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+            --title "Vita engine for Gulch Knights, build ${{ github.run_number }}" \
+            --notes "WolffsRoom's Godot 4 port for PS Vita, built for speed. It is an engine, not a game. Not confirmed on a real Vita yet."
