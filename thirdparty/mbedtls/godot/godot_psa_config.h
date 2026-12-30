@@ -50,6 +50,11 @@
 #undef MBEDTLS_AESCE_C
 #endif
 
+#if defined(VITA_ENABLED)
+// mbedTLS doesn't know the Vita's clock. Ours is in godot_mbedtls_platform.cpp.
+#define MBEDTLS_PLATFORM_MS_TIME_ALT
+#endif
+
 #if defined(__has_feature)
 #if __has_feature(memory_sanitizer)
 // MemorySanitizer is incompatible with ASM.

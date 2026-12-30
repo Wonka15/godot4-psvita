@@ -36,6 +36,10 @@
 // the former 160 MiB heap while system and CDRAM pools still had free memory.
 int _newlib_heap_size_user = 256 * 1024 * 1024;
 
+// Stack of every other thread. The default is only 32 KB. A secure connection
+// (HTTPS) made in a thread that also runs GDScript needs much more.
+unsigned int _pthread_stack_default_user = 256 * 1024;
+
 // Main-thread stack. 2 MB still overflowed during static init (libstdc++ locale
 // init appears to recurse). 8 MB here is a DIAGNOSTIC: if it still overflows the
 // recursion is unbounded (needs a real fix); if it completes it was deep-finite.

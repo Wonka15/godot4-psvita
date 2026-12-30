@@ -42,6 +42,10 @@
 #if !defined(GODOT_MBEDTLS_LIGHT)
 // Include default mbedTLS config.
 #include <mbedtls/mbedtls_config.h>
+#if defined(VITA_ENABLED)
+// Godot has its own sockets, and mbedTLS's only know Unix and Windows.
+#undef MBEDTLS_NET_C
+#endif
 #endif
 
 #endif // GODOT_MBEDTLS_INCLUDE_H

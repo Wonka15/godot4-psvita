@@ -99,7 +99,7 @@ def get_flags():
         "module_jolt_physics_enabled": False,  # Jolt: "#error Unknown platform"
         "module_csg_enabled": False,  # manifold svd.h fails to build
         "module_upnp_enabled": False,  # miniupnpc needs net/if.h, sys/un.h
-        "module_mbedtls_enabled": False,  # no mbedtls_ms_time on Vita newlib
+        "module_mbedtls_enabled": True,  # HTTPS. The clock it needs is in thirdparty/mbedtls/godot/godot_mbedtls_platform.cpp
         "builtin_pcre2": False,
         "builtin_zlib": False,
         "builtin_libpng": False,

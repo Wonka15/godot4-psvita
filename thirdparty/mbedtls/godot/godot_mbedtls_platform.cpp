@@ -35,6 +35,9 @@
 
 #include <mbedtls/build_info.h>
 #include <mbedtls/threading.h>
+#if defined(MBEDTLS_PLATFORM_MS_TIME_ALT)
+#include <mbedtls/platform_time.h>
+#endif
 #include <tf-psa-crypto/build_info.h>
 
 extern "C" {
@@ -50,6 +53,11 @@ void mbedtls_zeroize_and_free(void *buf, size_t len) {
 		mbedtls_platform_zeroize(buf, len);
 	}
 	free(buf);
+}
+#endif
+#if defined(MBEDTLS_PLATFORM_MS_TIME_ALT)
+mbedtls_ms_time_t mbedtls_ms_time(void) {
+	return OS::get_singleton() ? (mbedtls_ms_time_t)OS::get_singleton()->get_ticks_msec() : 0;
 }
 #endif
 #if defined(MBEDTLS_PSA_DRIVER_GET_ENTROPY)
