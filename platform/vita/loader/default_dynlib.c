@@ -2,6 +2,12 @@
 #include "../gxm_bridge.h"
 typedef struct { char *symbol; uintptr_t func; } so_default_dynlib;
 
+/* Wanted by mbedTLS (HTTPS). */
+extern int inet_pton();
+extern int putchar();
+extern int puts();
+extern int remove();
+extern int setbuf();
 extern int sceKernelChangeThreadCpuAffinityMask();
 extern int sceKernelGetThreadId();
 
@@ -666,6 +672,11 @@ extern int wcscpy();
 extern int write();
 
 so_default_dynlib default_dynlib[] = {
+  { "inet_pton", (uintptr_t)&inet_pton },
+  { "putchar", (uintptr_t)&putchar },
+  { "puts", (uintptr_t)&puts },
+  { "remove", (uintptr_t)&remove },
+  { "setbuf", (uintptr_t)&setbuf },
   { "vita_gxm_init", (uintptr_t)&vita_gxm_init },
   { "vita_gxm_texture_create", (uintptr_t)&vita_gxm_texture_create },
   { "vita_gxm_texture_free", (uintptr_t)&vita_gxm_texture_free },
