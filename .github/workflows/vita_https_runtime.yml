@@ -1,0 +1,71 @@
+# 🟢 HOW IT WORKS: builds the Vita engine with HTTPS inside, for Quest: The Movie. The finished vita_release.zip goes to the branch
+# "runtime-https" of this repository. The game's own repository takes it from there. No release is made.
+# 🔴 DEBUG: the first full build takes about an hour. Later ones reuse the cache and are much quicker. "Try the secure part first" fails
+# within minutes if something in mbedTLS doesn't fit the Vita, or if the loader lacks a function.
+name: Vita runtime with HTTPS
+on:
+  push:
+    branches: [vita-https]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: https-runtime
+  cancel-in-progress: true
+jobs:
+  runtime:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install the Vita developer tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq cmake make pkg-config libarchive-tools fakeroot xz-utils
+          pip install -q scons==4.9.1
+          echo "VITASDK=/usr/local/vitasdk" >> "$GITHUB_ENV"
+          echo "/usr/local/vitasdk/bin" >> "$GITHUB_PATH"
+          sudo mkdir -p /usr/local && sudo chown "$USER" /usr/local
+          export VITASDK=/usr/local/vitasdk PATH="/usr/local/vitasdk/bin:$PATH"
+          git clone -q --depth 1 https://github.com/vitasdk/vdpm "$RUNNER_TEMP/vdpm"
+          cd "$RUNNER_TEMP/vdpm"
+          ./bootstrap-vitasdk.sh --install-dir "$VITASDK"
+          yes | ./vdpm zlib bzip2 libpng libjpeg-turbo freetype libwebp libogg libvorbis libtheora opus zstd libpcre2 \
+            libvita2d taihen kubridge libmathneon vitaShaRK SceShaccCgExt vita-rss-libdl
+          arm-vita-eabi-gcc --version | head -1
+      - name: Try the secure part first
+        run: python3 platform/vita/tools/check_https.py
+      - name: Build the patched VitaGL
+        run: |
+          git clone -q https://github.com/Rinnegatamante/vitaGL "$RUNNER_TEMP/vitagl-repo"
+          python3 platform/vita/tools/build_ubo_probe.py --vitagl-repo "$RUNNER_TEMP/vitagl-repo" \
+            --output "$RUNNER_TEMP/ubo" --jobs 4 || { tail -80 "$RUNNER_TEMP/ubo/build.log"; exit 1; }
+      - uses: actions/cache/restore@v4
+        with:
+          path: .scons_cache
+          key: https-scons-${{ github.sha }}
+          restore-keys: https-scons-
+      - name: Build Godot for the Vita
+        run: |
+          printf 'cache_path = "%s/.scons_cache"\ncache_limit = "6"\n' "$PWD" > custom.py
+          set -o pipefail
+          sh platform/vita/tools/build_release_template.sh "$RUNNER_TEMP/ubo/vitagl" "$RUNNER_TEMP/out" \
+            "https-${GITHUB_SHA::8}" 2>&1 | tee "$RUNNER_TEMP/build.log" | grep -vE "^\[ *[0-9]+%\]|^Compiling|^Retrieved" | tail -250 || { tail -60 "$RUNNER_TEMP/build.log"; exit 1; }
+          test -s "$RUNNER_TEMP/out/vita_release.zip"
+      - uses: actions/cache/save@v4  # Kept even after a failure, so the next try starts where this one stopped.
+        if: always()
+        with:
+          path: .scons_cache
+          key: https-scons-${{ github.sha }}
+      - name: Is HTTPS really inside?
+        run: unzip -p "$RUNNER_TEMP/out/vita_release.zip" libgodot.so | grep -c "StreamPeerMbedTLS"
+      - name: Put it on the branch runtime-https
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          mkdir "$RUNNER_TEMP/put" && cp "$RUNNER_TEMP/out/vita_release.zip" "$RUNNER_TEMP/put/" && cd "$RUNNER_TEMP/put"
+          echo "The Vita engine with HTTPS, built from the branch vita-https. It is an engine, not a game." > README.md
+          git init -q -b runtime-https && git add . && git -c user.name=Claude -c user.email=noreply@anthropic.com commit -qm "Vita engine with HTTPS, from ${GITHUB_SHA::8}"
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" push -qf "https://github.com/$GITHUB_REPOSITORY" runtime-https
