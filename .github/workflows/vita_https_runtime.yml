@@ -37,7 +37,9 @@ jobs:
             libvita2d taihen kubridge libmathneon vitaShaRK SceShaccCgExt vita-rss-libdl
           arm-vita-eabi-gcc --version | head -1
       - name: Try the secure part first
-        run: python3 platform/vita/tools/check_https.py
+        run: |
+          python3 platform/vita/tools/check_https.py
+          arm-vita-eabi-gcc -Wall -Werror=implicit-function-declaration -O2 -c platform/vita/loader/net_shims.c -o /tmp/net_shims.o
       - name: Build the patched VitaGL
         run: |
           git clone -q https://github.com/Rinnegatamante/vitaGL "$RUNNER_TEMP/vitagl-repo"

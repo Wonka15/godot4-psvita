@@ -2,6 +2,11 @@
 #include "../gxm_bridge.h"
 typedef struct { char *symbol; uintptr_t func; } so_default_dynlib;
 
+/* From net_shims.c: the same functions, but they start the network well and write down what goes wrong. */
+extern int vita_getaddrinfo();
+extern int vita_poll();
+extern int vita_connect();
+
 /* Wanted by mbedTLS (HTTPS). */
 extern int inet_pton();
 extern int putchar();
@@ -954,7 +959,7 @@ so_default_dynlib default_dynlib[] = {
   { "closedir", (uintptr_t)&closedir },
   { "compress", (uintptr_t)&compress },
   { "compressBound", (uintptr_t)&compressBound },
-  { "connect", (uintptr_t)&connect },
+  { "connect", (uintptr_t)&vita_connect },
   { "cos", (uintptr_t)&cos },
   { "cosf", (uintptr_t)&cosf },
   { "cosh", (uintptr_t)&cosh },
@@ -1008,7 +1013,7 @@ so_default_dynlib default_dynlib[] = {
   { "ftruncate", (uintptr_t)&ftruncate },
   { "fwrite", (uintptr_t)&fwrite },
   { "get_crc_table", (uintptr_t)&get_crc_table },
-  { "getaddrinfo", (uintptr_t)&getaddrinfo },
+  { "getaddrinfo", (uintptr_t)&vita_getaddrinfo },
   { "getc", (uintptr_t)&getc },
   { "getcwd", (uintptr_t)&getcwd },
   { "getenv", (uintptr_t)&getenv },
@@ -1224,7 +1229,7 @@ so_default_dynlib default_dynlib[] = {
   { "png_write_end", (uintptr_t)&png_write_end },
   { "png_write_image", (uintptr_t)&png_write_image },
   { "png_write_info", (uintptr_t)&png_write_info },
-  { "poll", (uintptr_t)&poll },
+  { "poll", (uintptr_t)&vita_poll },
   { "pow", (uintptr_t)&pow },
   { "powf", (uintptr_t)&powf },
   { "printf", (uintptr_t)&printf },

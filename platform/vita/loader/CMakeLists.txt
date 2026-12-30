@@ -44,6 +44,8 @@ add_executable(${PROJECT_NAME}
   # Bridges VitaGL's non-underscore sceAppMgrGetBudgetInfo() (memory-budget
   # query) to the raw NID _sceAppMgrGetBudgetInfo in the SDK stubs.
   sdk_shims.c
+  # Starts the network, and writes down what goes wrong with it.
+  net_shims.c
   shacc_runtime.c
 )
 # Canvas transport. The default is the native libvita2d/GXM bridge.

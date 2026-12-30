@@ -154,6 +154,8 @@ void fatal_error(const char *fmt, ...) {
 	}
 }
 
+void vita_net_start(void); // net_shims.c
+
 int main(int argc, char *argv[]) {
 	vita_init_log_paths();
 	diag("[main] reached main()\n");
@@ -233,6 +235,7 @@ int main(int argc, char *argv[]) {
 	debugPrintf("[boot-anim] handoff to engine\n");
 #endif
 	so_flush_caches(&godot_mod);
+	vita_net_start();
 	so_initialize(&godot_mod);
 
 	int (*godot_main)(int, char **) = (void *)so_symbol(&godot_mod, "main");
